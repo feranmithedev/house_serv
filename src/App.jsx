@@ -108,10 +108,16 @@ function App() {
                               path="/properties/:id"
                               element={<PropertyDetailsPage />}
                             />
+
                             <Route
                               path="/properties/:id/inspection"
-                              element={<InspectionPage />}
+                              element={
+                                <ProtectedRoute allowedRoles={["house_finder"]}>
+                                  <InspectionPage />
+                                </ProtectedRoute>
+                              }
                             />
+
                             <Route
                               path="/services"
                               element={<ServicesPage />}
@@ -130,7 +136,11 @@ function App() {
                             />
                             <Route
                               path="/providers/:id/request"
-                              element={<ServiceRequestPage />}
+                              element={
+                                <ProtectedRoute allowedRoles={["house_finder"]}>
+                                  <ServiceRequestPage />
+                                </ProtectedRoute>
+                              }
                             />
                             <Route
                               path="/saved"
@@ -142,18 +152,28 @@ function App() {
                             />
                             <Route
                               path="/activity"
-                              element={<ActivityPage />}
+                              element={
+                                <ProtectedRoute>
+                                  <ActivityPage />
+                                </ProtectedRoute>
+                              }
                             />
-                            <Route path="/profile" element={<ProfilePage />} />
                             <Route
-                              path="/admin/provider-reviews"
-                              element={<AdminProviderReviewsPage />}
+                              path="/profile"
+                              element={
+                                <ProtectedRoute>
+                                  <ProfilePage />
+                                </ProtectedRoute>
+                              }
                             />
                             <Route
                               path="/services/review/:id"
-                              element={<ReviewPage />}
+                              element={
+                                <ProtectedRoute allowedRoles={["house_finder"]}>
+                                  <ReviewPage />
+                                </ProtectedRoute>
+                              }
                             />
-
                             {/* Agent routes */}
                             <Route
                               path="/dashboard/agent/properties/new"
@@ -163,7 +183,6 @@ function App() {
                                 </ProtectedRoute>
                               }
                             />
-
                             <Route
                               path="/dashboard/agent/properties/:id/edit"
                               element={
@@ -172,7 +191,6 @@ function App() {
                                 </ProtectedRoute>
                               }
                             />
-
                             <Route
                               path="/dashboard/agent"
                               element={
@@ -181,7 +199,6 @@ function App() {
                                 </ProtectedRoute>
                               }
                             />
-
                             <Route
                               path="/dashboard/agent/inspections"
                               element={
@@ -190,7 +207,6 @@ function App() {
                                 </ProtectedRoute>
                               }
                             />
-
                             <Route
                               path="/dashboard/agent/properties"
                               element={
@@ -199,7 +215,6 @@ function App() {
                                 </ProtectedRoute>
                               }
                             />
-
                             {/* House Finder routes */}
                             <Route
                               path="/dashboard/house-finder"
@@ -209,7 +224,6 @@ function App() {
                                 </ProtectedRoute>
                               }
                             />
-
                             {/* Service Provider routes */}
                             <Route
                               path="/dashboard/provider"
@@ -221,7 +235,6 @@ function App() {
                                 </ProtectedRoute>
                               }
                             />
-
                             <Route
                               path="/dashboard/provider/requests"
                               element={
@@ -232,7 +245,6 @@ function App() {
                                 </ProtectedRoute>
                               }
                             />
-
                             <Route
                               path="/dashboard/provider/profile"
                               element={
@@ -243,7 +255,6 @@ function App() {
                                 </ProtectedRoute>
                               }
                             />
-
                             {/* Admin routes */}
                             <Route
                               path="/dashboard/admin"
@@ -253,7 +264,6 @@ function App() {
                                 </ProtectedRoute>
                               }
                             />
-
                             <Route
                               path="/dashboard/admin/properties"
                               element={
@@ -262,7 +272,6 @@ function App() {
                                 </ProtectedRoute>
                               }
                             />
-
                             <Route
                               path="/dashboard/admin/agents"
                               element={
@@ -271,7 +280,6 @@ function App() {
                                 </ProtectedRoute>
                               }
                             />
-
                             <Route
                               path="/admin/provider-reviews"
                               element={
@@ -280,7 +288,6 @@ function App() {
                                 </ProtectedRoute>
                               }
                             />
-
                             <Route path="*" element={<NotFoundPage />} />
                           </Route>
                         </Routes>

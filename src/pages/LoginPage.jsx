@@ -49,6 +49,7 @@ function LoginPage() {
         house_finder: "finder",
         agent: "agent",
         service_provider: "provider",
+        admin: "admin",
       };
 
       const userProfile = {
@@ -64,6 +65,8 @@ function LoginPage() {
         navigate("/dashboard/agent");
       } else if (user.role === "service_provider") {
         navigate("/dashboard/provider");
+      } else if (user.role === "admin") {
+        navigate("/dashboard/admin");
       } else {
         setMessage("Your account role is not recognised.");
       }
