@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useState, useEffect } from "react";
 import {
   Users,
   House,
@@ -11,11 +12,26 @@ import {
 import { useProperties } from "../context/useProperties";
 import { useAgentApplications } from "../context/useAgentApplications";
 import { useProviderApplications } from "../context/useProviderApplications";
+import { apiRequest } from "../services/api";
 
 function AdminDashboardPage() {
   const { agentProperties } = useProperties();
   const { applications: agentApplications } = useAgentApplications();
   const { applications: providerApplications } = useProviderApplications();
+  const [pendingProperties, setPendingProperties] = useState([]);
+
+  useEffect(() => {
+    async function fetchPendingProperties() {
+      try {
+        const result = await apiRequest("/api/admin/properties/pending");
+        setPendingProperties(result.data);
+      } catch (error) {
+        console.error("Failed to fetch pending properties:", error);
+      }
+    }
+
+    fetchPendingProperties();
+  }, []);
 
   const registeredUsers = JSON.parse(
     localStorage.getItem("houseServUsers") || "[]",
@@ -39,10 +55,6 @@ function AdminDashboardPage() {
 
   const pendingProviders = providerApplications.filter(
     (application) => application.status === "Pending",
-  );
-
-  const pendingProperties = agentProperties.filter(
-    (property) => property.listingStatus === "Pending Review",
   );
 
   const approvedProperties = agentProperties.filter(
