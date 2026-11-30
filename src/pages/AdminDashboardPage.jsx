@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useState, useEffect } from "react";
 import {
   Users,
   House,
@@ -8,77 +9,99 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-import { useProperties } from "../context/useProperties";
-import { useAgentApplications } from "../context/useAgentApplications";
-import { useProviderApplications } from "../context/useProviderApplications";
+import { apiRequest } from "../services/api";
 
 function AdminDashboardPage() {
-  const { agentProperties } = useProperties();
-  const { applications: agentApplications } = useAgentApplications();
-  const { applications: providerApplications } = useProviderApplications();
+  const [userStats, setUserStats] = useState({
+    total: 0,
+    houseFinders: 0,
+    realEstateAgents: 0,
+    serviceProviders: 0,
+  });
+  const [propertyStats, setPropertyStats] = useState({
+    total: 0,
+    pending: 0,
+    approved: 0,
+    rejected: 0,
+    drafts: 0,
+  });
+  const [applicationStats, setApplicationStats] = useState({
+    agents: {
+      total: 0,
+      pending: 0,
+      approved: 0,
+      rejected: 0,
+    },
+    providers: {
+      total: 0,
+      pending: 0,
+      approved: 0,
+      rejected: 0,
+    },
+  });
 
-  const registeredUsers = JSON.parse(
-    localStorage.getItem("houseServUsers") || "[]",
-  );
+  useEffect(() => {
+    async function fetchUserStatistics() {
+      try {
+        const result = await apiRequest("/api/admin/users/statistics");
+        setUserStats(result.data);
+      } catch (error) {
+        console.error("Failed to fetch user statistics:", error);
+      }
+    }
 
-  const houseFinders = registeredUsers.filter(
-    (user) => user.accountType === "finder",
-  );
+    fetchUserStatistics();
+  }, []);
 
-  const realEstateAgents = registeredUsers.filter(
-    (user) => user.accountType === "agent",
-  );
+  useEffect(() => {
+    async function fetchPropertyStatistics() {
+      try {
+        const result = await apiRequest("/api/admin/properties/statistics");
+        setPropertyStats(result.data);
+      } catch (error) {
+        console.error("Failed to fetch property statistics:", error);
+      }
+    }
 
-  const serviceProviders = registeredUsers.filter(
-    (user) => user.accountType === "provider",
-  );
+    fetchPropertyStatistics();
+  }, []);
 
-  const pendingAgents = agentApplications.filter(
-    (application) => application.status === "Pending",
-  );
+  useEffect(() => {
+    async function fetchApplicationStatistics() {
+      try {
+        const result = await apiRequest("/api/admin/applications/statistics");
 
-  const pendingProviders = providerApplications.filter(
-    (application) => application.status === "Pending",
-  );
+        setApplicationStats(result.data);
+      } catch (error) {
+        console.error("Failed to fetch application statistics:", error);
+      }
+    }
 
-  const pendingProperties = agentProperties.filter(
-    (property) => property.listingStatus === "Pending Review",
-  );
-
-  const approvedProperties = agentProperties.filter(
-    (property) => property.listingStatus === "Approved",
-  );
-
-  const rejectedProperties = agentProperties.filter(
-    (property) => property.listingStatus === "Rejected",
-  );
-
-  const draftProperties = agentProperties.filter(
-    (property) => property.listingStatus === "Draft",
-  );
+    fetchApplicationStatistics();
+  }, []);
 
   const stats = [
     {
       title: "Registered Users",
-      value: registeredUsers.length,
+      value: userStats.total,
       description: "Total accounts created",
       icon: Users,
     },
     {
       title: "Property Listings",
-      value: agentProperties.length,
-      description: `${pendingProperties.length} awaiting approval`,
+      value: propertyStats.total,
+      description: `${propertyStats.pending} awaiting approval`,
       icon: House,
     },
     {
       title: "Pending Agent Applications",
-      value: pendingAgents.length,
+      value: applicationStats.agents.pending,
       description: "Agents awaiting verification",
       icon: BriefcaseBusiness,
     },
     {
       title: "Pending Provider Applications",
-      value: pendingProviders.length,
+      value: applicationStats.providers.pending,
       description: "Providers awaiting verification",
       icon: Wrench,
     },
@@ -89,7 +112,7 @@ function AdminDashboardPage() {
       title: "Property Reviews",
       description:
         "Review submitted property listings and approve or reject them.",
-      pending: pendingProperties.length,
+      pending: propertyStats.pending,
       link: "/dashboard/admin/properties",
       icon: House,
     },
@@ -97,7 +120,7 @@ function AdminDashboardPage() {
       title: "Agent Verification",
       description:
         "Review real estate agent applications and verify their professional details.",
-      pending: pendingAgents.length,
+      pending: applicationStats.agents.pending,
       link: "/dashboard/admin/agents",
       icon: BriefcaseBusiness,
     },
@@ -105,7 +128,7 @@ function AdminDashboardPage() {
       title: "Provider Verification",
       description:
         "Review service provider applications and approve qualified professionals.",
-      pending: pendingProviders.length,
+      pending: applicationStats.providers.pending,
       link: "/admin/provider-reviews",
       icon: Wrench,
     },
@@ -170,7 +193,7 @@ function AdminDashboardPage() {
               </p>
 
               <h3 className="mt-3 text-3xl font-bold text-green-700">
-                {approvedProperties.length}
+                {propertyStats.approved}
               </h3>
 
               <p className="mt-2 text-xs text-gray-500">
@@ -184,7 +207,7 @@ function AdminDashboardPage() {
               </p>
 
               <h3 className="mt-3 text-3xl font-bold text-red-600">
-                {rejectedProperties.length}
+                {propertyStats.rejected}
               </h3>
 
               <p className="mt-2 text-xs text-gray-500">
@@ -198,7 +221,7 @@ function AdminDashboardPage() {
               </p>
 
               <h3 className="mt-3 text-3xl font-bold text-gray-700">
-                {draftProperties.length}
+                {propertyStats.drafts}
               </h3>
 
               <p className="mt-2 text-xs text-gray-500">
@@ -219,7 +242,7 @@ function AdminDashboardPage() {
               <p className="text-sm font-medium text-gray-500">House Finders</p>
 
               <h3 className="mt-3 text-3xl font-bold text-[#174C3C]">
-                {houseFinders.length}
+                {userStats.houseFinders}
               </h3>
 
               <p className="mt-2 text-xs text-gray-500">
@@ -233,7 +256,7 @@ function AdminDashboardPage() {
               </p>
 
               <h3 className="mt-3 text-3xl font-bold text-[#174C3C]">
-                {realEstateAgents.length}
+                {userStats.realEstateAgents}
               </h3>
 
               <p className="mt-2 text-xs text-gray-500">
@@ -247,7 +270,7 @@ function AdminDashboardPage() {
               </p>
 
               <h3 className="mt-3 text-3xl font-bold text-[#174C3C]">
-                {serviceProviders.length}
+                {userStats.serviceProviders}
               </h3>
 
               <p className="mt-2 text-xs text-gray-500">

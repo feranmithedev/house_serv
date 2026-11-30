@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft,
@@ -9,18 +9,51 @@ import {
   Clock,
   X,
 } from "lucide-react";
-import { useProperties } from "../context/useProperties";
+import { apiRequest } from "../services/api";
 
 function AdminPropertyReviewsPage() {
-  const { agentProperties, updateProperty } = useProperties();
+  const [pendingProperties, setPendingProperties] = useState([]);
   const [message, setMessage] = useState("");
   const [selectedImage, setSelectedImage] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const pendingProperties = agentProperties.filter(
-    (property) => property.listingStatus === "Pending Review",
-  );
+  useEffect(() => {
+    async function fetchPendingProperties() {
+      try {
+        const result = await apiRequest("/api/admin/properties/pending");
 
-  function handleReview(propertyId, status) {
+        const formattedProperties = result.data.map((property) => ({
+          id: property.id,
+          name: property.name,
+          type: property.type,
+          description: property.description,
+          status: property.listing_type,
+          price: property.price,
+          priceSuffix: property.price_suffix || "",
+          location: property.location,
+          bedrooms: property.bedrooms,
+          bathrooms: property.bathrooms,
+          size: property.size,
+          agentName: property.agent_name,
+          agentEmail: property.agent_email,
+          image: property.image_id
+            ? `http://localhost/house_serv_api/public/api/property-images/${property.image_id}`
+            : "",
+        }));
+
+        setPendingProperties(formattedProperties);
+      } catch (error) {
+        console.error("Failed to fetch pending properties:", error);
+        setMessage(error.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchPendingProperties();
+  }, []);
+
+  async function handleReview(propertyId, status) {
     const action = status === "Approved" ? "approve" : "reject";
 
     const confirmed = window.confirm(
@@ -29,27 +62,38 @@ function AdminPropertyReviewsPage() {
 
     if (!confirmed) return;
 
-    updateProperty(propertyId, {
-      listingStatus: status,
-      reviewedAt: new Date().toISOString(),
-    });
+    try {
+      setMessage("");
 
-    setMessage(
-      status === "Approved"
-        ? "Property approved successfully!"
-        : "Property rejected successfully.",
-    );
+      await apiRequest(`/api/admin/properties/${propertyId}/review`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      });
+
+      // Remove the reviewed property from the pending list
+      setPendingProperties((currentProperties) =>
+        currentProperties.filter((property) => property.id !== propertyId),
+      );
+
+      setMessage(
+        status === "Approved"
+          ? "Property approved successfully!"
+          : "Property rejected successfully.",
+      );
+    } catch (error) {
+      setMessage(error.message || "Failed to review property.");
+    }
   }
 
   return (
     <div className="min-h-screen bg-[#F7F3EA] px-4 py-8 sm:px-8 sm:py-10">
       <div className="mx-auto max-w-6xl">
         <Link
-          to="/"
+          to="/dashboard/admin"
           className="mb-8 inline-flex items-center gap-2 text-sm font-semibold text-[#174C3C] hover:underline"
         >
           <ArrowLeft size={17} />
-          Back to Home
+          Back to Dashboard
         </Link>
 
         <div className="mb-8">
@@ -88,7 +132,13 @@ function AdminPropertyReviewsPage() {
           </div>
         </div>
 
-        {pendingProperties.length === 0 ? (
+        {loading ? (
+          <div className="rounded-2xl bg-white px-4 py-12 text-center shadow-sm">
+            <p className="font-medium text-[#174C3C]">
+              Loading pending properties...
+            </p>
+          </div>
+        ) : pendingProperties.length === 0 ? (
           <div className="rounded-2xl bg-white px-4 py-12 text-center shadow-sm sm:px-6 sm:py-16">
             <House size={40} className="mx-auto text-gray-400" />
 
@@ -164,6 +214,21 @@ function AdminPropertyReviewsPage() {
                       <span className="wrap-break-word">
                         {property.location || "Location not provided"}
                       </span>
+                    </p>
+                  </div>
+
+                  {/* Agent Information */}
+                  <div className="mt-6 rounded-xl border border-gray-100 p-4">
+                    <h3 className="mb-3 text-sm font-bold text-[#252925]">
+                      Submitted By
+                    </h3>
+
+                    <p className="font-semibold text-[#174C3C]">
+                      {property.agentName || "Agent name unavailable"}
+                    </p>
+
+                    <p className="mt-1 break-all text-sm text-gray-500">
+                      {property.agentEmail || "Agent email unavailable"}
                     </p>
                   </div>
 

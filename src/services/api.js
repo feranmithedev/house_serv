@@ -1,12 +1,13 @@
-
 const API_BASE_URL = "http://localhost/house_serv_api/public";
 
 export async function apiRequest(endpoint, options = {}) {
+  const isFormData = options.body instanceof FormData;
+
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...options,
     credentials: "include",
     headers: {
-      "Content-Type": "application/json",
+      ...(isFormData ? {} : { "Content-Type": "application/json" }),
       ...options.headers,
     },
   });

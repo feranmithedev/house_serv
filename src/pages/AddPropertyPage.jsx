@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, House, MapPin, ImagePlus, X } from "lucide-react";
 
 import { useProperties } from "../context/useProperties";
+import { apiRequest } from "../services/api";
 
 function readImageAsDataURL(file) {
   return new Promise((resolve, reject) => {
@@ -21,7 +22,7 @@ function AddPropertyPage() {
   const [editingFeatureIndex, setEditingFeatureIndex] = useState(null);
   const [propertyType, setPropertyType] = useState("Apartment");
   const [listingType, setListingType] = useState("For Rent");
-  const { agentProperties, addProperty, updateProperty } = useProperties();
+  const { agentProperties, updateProperty } = useProperties();
   const [existingImages, setExistingImages] = useState([]);
 
   const { id } = useParams();
@@ -189,17 +190,52 @@ function AddPropertyPage() {
 
         setMessage("Your property has been updated successfully!");
       } else {
-        addProperty(propertyData, listingStatus);
+        const result = await apiRequest("/api/properties", {
+          method: "POST",
+          body: JSON.stringify({
+            name: propertyData.name,
+            type: propertyData.type,
+            description: propertyData.description,
+            listingType: propertyData.status,
+            price: propertyData.price,
+            location: propertyData.location,
+            size: propertyData.size,
+            bedrooms: propertyData.bedrooms,
+            bathrooms: propertyData.bathrooms,
+            listingStatus,
+          }),
+        });
 
-        setMessage(
-          listingStatus === "Draft"
-            ? "Your property has been saved as a draft!"
-            : "Your property has been submitted for admin approval!",
-        );
+        const propertyId = result.data.propertyId;
+
+        if (images.length > 0) {
+          console.log("Selected images:", images);
+          console.log("Image count:", images.length);
+          const imageFormData = new FormData();
+
+          images.forEach((image) => {
+            imageFormData.append("images[]", image);
+          });
+
+          await apiRequest(`/api/properties/${propertyId}/images`, {
+            method: "POST",
+            body: imageFormData,
+          });
+        }
+
+        formRef.current.reset();
+
+        setPropertyType("Apartment");
+        setListingType("For Rent");
+        setImages([]);
+        setCustomFeatures([]);
+        setMessage("Property saved successfully!");
       }
     } catch (error) {
-      setMessage("Something went wrong while saving your property.");
-      console.error(error);
+      setMessage(
+        error.message || "Something went wrong while saving your property.",
+      );
+      console.error("Property submission error:", error);
     }
   }
 
@@ -468,8 +504,6 @@ function AddPropertyPage() {
               )}
             </div>
           </section>
-
-          {/* Listing Details */}
 
           {/* Listing Details */}
           <section className="rounded-2xl bg-white p-6 shadow-sm sm:p-8">
