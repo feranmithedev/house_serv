@@ -1,24 +1,18 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { ArrowLeft, BriefcaseBusiness } from "lucide-react";
-import { useProviderApplications } from "../context/useProviderApplications";
+
+import { apiRequest } from "../services/api";
 
 function ProviderProfileCompletionPage() {
   const navigate = useNavigate();
 
-  const { applications, addApplication, updateApplication } =
-    useProviderApplications();
-
   const user = JSON.parse(localStorage.getItem("houseServUser") || "{}");
-
-  const existingApplication = applications.find(
-    (application) =>
-      application.id === user.providerApplicationId ||
-      application.email === user.email
-  );
+  const [existingApplication, setExistingApplication] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   const [selectedCategories, setSelectedCategories] = useState(
-    () => existingApplication?.serviceCategories || []
+    () => existingApplication?.serviceCategories || [],
   );
 
   const [message, setMessage] = useState("");
@@ -32,15 +26,46 @@ function ProviderProfileCompletionPage() {
     "Cleaning",
   ];
 
+  useEffect(() => {
+    async function loadApplication() {
+      try {
+        const response = await apiRequest("/api/provider/application");
+
+        const application = response.data.application;
+
+        if (application) {
+          setExistingApplication(application);
+          setSelectedCategories(application.serviceCategories || []);
+        }
+      } catch (error) {
+        setMessage(error.message || "Unable to load your application.");
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    loadApplication();
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F7F3EA]">
+        <p className="font-medium text-[#174C3C]">
+          Loading your professional profile...
+        </p>
+      </div>
+    );
+  }
+
   function handleCategoryChange(category) {
     setSelectedCategories((current) =>
       current.includes(category)
         ? current.filter((item) => item !== category)
-        : [...current, category]
+        : [...current, category],
     );
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
     if (selectedCategories.length === 0) {
@@ -51,9 +76,6 @@ function ProviderProfileCompletionPage() {
     const formData = new FormData(event.currentTarget);
 
     const application = {
-      fullName: user.fullName,
-      email: user.email,
-      phone: user.phone,
       businessName: formData.get("businessName"),
       serviceCategories: selectedCategories,
       experience: formData.get("experience"),
@@ -63,31 +85,28 @@ function ProviderProfileCompletionPage() {
       portfolioLink: formData.get("portfolioLink"),
     };
 
-    let applicationId;
-
-    if (existingApplication) {
-      applicationId = existingApplication.id;
-
-      updateApplication(applicationId, {
-        ...application,
-        status: "Pending",
-        submittedAt: new Date().toISOString(),
+    try {
+      const response = await apiRequest("/api/provider/application", {
+        method: "POST",
+        body: JSON.stringify(application),
       });
-    } else {
-      applicationId = addApplication(application);
+
+      const applicationId = response.data.providerId;
+
+      localStorage.setItem(
+        "houseServUser",
+        JSON.stringify({
+          ...user,
+          profileComplete: true,
+          providerApplicationId: applicationId,
+          providerApplicationStatus: response.data.status,
+        }),
+      );
+
+      navigate("/dashboard/provider");
+    } catch (error) {
+      setMessage(error.message || "Unable to submit your application.");
     }
-
-    localStorage.setItem(
-      "houseServUser",
-      JSON.stringify({
-        ...user,
-        profileComplete: true,
-        providerApplicationId: applicationId,
-        providerApplicationStatus: "Pending",
-      })
-    );
-
-    navigate("/dashboard/provider");
   }
 
   return (

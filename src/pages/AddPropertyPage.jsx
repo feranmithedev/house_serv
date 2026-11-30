@@ -209,6 +209,8 @@ function AddPropertyPage() {
         const propertyId = result.data.propertyId;
 
         if (images.length > 0) {
+          console.log("Selected images:", images);
+          console.log("Image count:", images.length);
           const imageFormData = new FormData();
 
           images.forEach((image) => {
@@ -230,8 +232,10 @@ function AddPropertyPage() {
         setMessage("Property saved successfully!");
       }
     } catch (error) {
-      setMessage("Something went wrong while saving your property.");
-      console.error(error);
+      setMessage(
+        error.message || "Something went wrong while saving your property.",
+      );
+      console.error("Property submission error:", error);
     }
   }
 

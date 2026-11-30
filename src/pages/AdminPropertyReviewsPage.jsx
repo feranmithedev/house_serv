@@ -217,6 +217,21 @@ function AdminPropertyReviewsPage() {
                     </p>
                   </div>
 
+                  {/* Agent Information */}
+                  <div className="mt-6 rounded-xl border border-gray-100 p-4">
+                    <h3 className="mb-3 text-sm font-bold text-[#252925]">
+                      Submitted By
+                    </h3>
+
+                    <p className="font-semibold text-[#174C3C]">
+                      {property.agentName || "Agent name unavailable"}
+                    </p>
+
+                    <p className="mt-1 break-all text-sm text-gray-500">
+                      {property.agentEmail || "Agent email unavailable"}
+                    </p>
+                  </div>
+
                   {/* Price */}
                   <div className="mt-6 rounded-xl bg-[#F7F3EA] p-4">
                     <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
