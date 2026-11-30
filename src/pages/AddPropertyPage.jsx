@@ -221,6 +221,12 @@ function AddPropertyPage() {
           });
         }
 
+        formRef.current.reset();
+
+        setPropertyType("Apartment");
+        setListingType("For Rent");
+        setImages([]);
+        setCustomFeatures([]);
         setMessage("Property saved successfully!");
       }
     } catch (error) {
