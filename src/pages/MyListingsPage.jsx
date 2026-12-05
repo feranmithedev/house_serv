@@ -7,23 +7,41 @@ import {
   BedDouble,
   Bath,
   Ruler,
-  Trash2,
   Pencil,
 } from "lucide-react";
-import { useProperties } from "../context/useProperties";
+import { useEffect, useState } from "react";
+import { apiRequest } from "../services/api";
 
 function MyListingsPage() {
-  const { agentProperties, deleteProperty } = useProperties();
+  const [agentProperties, setAgentProperties] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  function handleDelete(propertyId) {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this property listing?"
-    );
+  useEffect(() => {
+    async function fetchAgentProperties() {
+      try {
+        const response = await apiRequest("/api/agent/properties");
 
-    if (confirmed) {
-      deleteProperty(propertyId);
+        const properties = response.data.properties.map((property) => ({
+          ...property,
+          listingStatus: property.listing_status,
+          listingType: property.listing_type,
+          priceSuffix: property.price_suffix,
+          image: property.image_id
+            ? `http://localhost/house_serv_api/public/api/property-images/${property.image_id}`
+            : null,
+        }));
+
+        setAgentProperties(properties);
+      } catch (error) {
+        setError(error.message);
+      } finally {
+        setIsLoading(false);
+      }
     }
-  }
+
+    fetchAgentProperties();
+  }, []);
 
   function getStatusStyle(status) {
     switch (status) {
@@ -82,19 +100,19 @@ function MyListingsPage() {
             {
               label: "Drafts",
               value: agentProperties.filter(
-                (property) => property.listingStatus === "Draft"
+                (property) => property.listingStatus === "Draft",
               ).length,
             },
             {
               label: "Pending Review",
               value: agentProperties.filter(
-                (property) => property.listingStatus === "Pending Review"
+                (property) => property.listingStatus === "Pending Review",
               ).length,
             },
             {
               label: "Approved",
               value: agentProperties.filter(
-                (property) => property.listingStatus === "Approved"
+                (property) => property.listingStatus === "Approved",
               ).length,
             },
           ].map((stat) => (
@@ -110,7 +128,20 @@ function MyListingsPage() {
           ))}
         </div>
 
-        {agentProperties.length === 0 ? (
+        {isLoading ? (
+          <div className="rounded-2xl bg-white px-6 py-16 text-center shadow-sm">
+            <p className="font-medium text-gray-500">
+              Loading your property listings...
+            </p>
+          </div>
+        ) : error ? (
+          <div className="rounded-2xl bg-white px-6 py-16 text-center shadow-sm">
+            <p className="font-semibold text-red-600">{error}</p>
+            <p className="mt-2 text-sm text-gray-500">
+              Please refresh the page and try again.
+            </p>
+          </div>
+        ) : agentProperties.length === 0 ? (
           <div className="rounded-2xl bg-white px-6 py-16 text-center shadow-sm">
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[#174C3C]/10 text-[#174C3C]">
               <House size={30} />
@@ -157,14 +188,14 @@ function MyListingsPage() {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span
                       className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(
-                        property.listingStatus
+                        property.listingStatus,
                       )}`}
                     >
                       {property.listingStatus}
                     </span>
 
                     <span className="text-sm text-gray-500">
-                      {property.status}
+                      {property.listingType}
                     </span>
                   </div>
 
@@ -216,15 +247,6 @@ function MyListingsPage() {
                       <Pencil size={16} />
                       Edit Listing
                     </Link>
-
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(property.id)}
-                      className="inline-flex items-center gap-2 rounded-xl border border-red-200 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50"
-                    >
-                      <Trash2 size={16} />
-                      Delete Listing
-                    </button>
                   </div>
                 </div>
               </article>
