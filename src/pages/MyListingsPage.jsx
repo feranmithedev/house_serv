@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   Plus,
@@ -9,14 +9,19 @@ import {
   Ruler,
   Trash2,
   Pencil,
+  X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
 
 function MyListingsPage() {
   const location = useLocation();
+  const navigate = useNavigate();
 
-  const successMessage = location.state?.successMessage;
+  const [successMessage, setSuccessMessage] = useState(
+    location.state?.successMessage || "",
+  );
+
   const updatedPropertyId = location.state?.updatedPropertyId;
   const [agentProperties, setAgentProperties] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -63,6 +68,36 @@ function MyListingsPage() {
       });
     }
   }, [isLoading, updatedPropertyId, agentProperties]);
+
+  useEffect(() => {
+    if (!successMessage) return;
+
+    const timer = setTimeout(() => {
+      setSuccessMessage("");
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, [successMessage]);
+
+  useEffect(() => {
+    if (!actionMessage || actionMessageType !== "success") return;
+
+    const timer = setTimeout(() => {
+      setActionMessage("");
+      setActionMessageType("");
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, [actionMessage, actionMessageType]);
+
+  useEffect(() => {
+    if (location.state?.successMessage) {
+      navigate(location.pathname, {
+        replace: true,
+        state: updatedPropertyId ? { updatedPropertyId } : null,
+      });
+    }
+  }, []);
 
   async function handleDelete(propertyId, propertyName) {
     const confirmed = window.confirm(
@@ -149,13 +184,27 @@ function MyListingsPage() {
 
         {actionMessage && (
           <div
-            className={`mb-6 rounded-xl border p-4 text-sm font-medium ${
+            className={`mb-6 flex items-center justify-between gap-4 rounded-xl border p-4 text-sm font-medium ${
               actionMessageType === "success"
                 ? "border-green-200 bg-green-50 text-green-800"
                 : "border-red-200 bg-red-50 text-red-800"
             }`}
           >
-            {actionMessage}
+            <p>{actionMessage}</p>
+
+            {actionMessageType === "error" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActionMessage("");
+                  setActionMessageType("");
+                }}
+                className="shrink-0 rounded-lg p-1 transition hover:bg-red-100"
+                aria-label="Dismiss notification"
+              >
+                <X size={18} />
+              </button>
+            )}
           </div>
         )}
 
