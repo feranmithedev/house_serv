@@ -77,11 +77,11 @@ function AdminAgentReviewsPage() {
     <div className="min-h-screen bg-[#F7F3EA] px-4 py-8 sm:px-6 sm:py-12">
       <div className="mx-auto max-w-5xl">
         <Link
-          to="/"
+          to="/dashboard/admin"
           className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-[#174C3C] hover:underline"
         >
           <ArrowLeft size={18} />
-          Back to Home
+          Back to Dashboard
         </Link>
 
         <div className="mb-10">

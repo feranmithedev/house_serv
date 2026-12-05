@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft,
@@ -8,11 +8,30 @@ import {
   ExternalLink,
 } from "lucide-react";
 
-import { useProviderApplications } from "../context/useProviderApplications";
+import { apiRequest } from "../services/api";
 
 function AdminProviderReviewsPage() {
-  const { applications, updateApplication } = useProviderApplications();
+  const [applications, setApplications] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isReviewing, setIsReviewing] = useState(null);
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function fetchApplications() {
+      try {
+        const response = await apiRequest("/api/admin/provider-applications");
+
+        setApplications(response.data.applications);
+      } catch (error) {
+        setError(error.message);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    fetchApplications();
+  }, []);
 
   const pendingApplications = applications.filter(
     (application) => application.status === "Pending",
@@ -22,7 +41,7 @@ function AdminProviderReviewsPage() {
     (application) => application.status !== "Pending",
   );
 
-  function handleReview(applicationId, status) {
+  async function handleReview(applicationId, status) {
     const action = status === "Approved" ? "approve" : "reject";
 
     const confirmed = window.confirm(
@@ -31,39 +50,44 @@ function AdminProviderReviewsPage() {
 
     if (!confirmed) return;
 
-    const application = applications.find((item) => item.id === applicationId);
+    setIsReviewing(applicationId);
+    setMessage("");
+    setError("");
 
-    updateApplication(applicationId, {
-      status,
-      reviewedAt: new Date().toISOString(),
-    });
-
-    const currentUser = JSON.parse(
-      localStorage.getItem("houseServUser") || "{}",
-    );
-
-    if (currentUser.email === application.email) {
-      localStorage.setItem(
-        "houseServUser",
-        JSON.stringify({
-          ...currentUser,
-          providerApplicationStatus: status,
-        }),
+    try {
+      const response = await apiRequest(
+        `/api/admin/provider-applications/${applicationId}/review`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ status }),
+        },
       );
-    }
 
-    setMessage(`Provider application ${status.toLowerCase()} successfully.`);
+      setApplications((previousApplications) =>
+        previousApplications.map((application) =>
+          application.id === applicationId
+            ? { ...application, status }
+            : application,
+        ),
+      );
+
+      setMessage(response.message);
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setIsReviewing(null);
+    }
   }
 
   return (
     <div className="min-h-screen bg-[#F7F3EA] px-4 py-8 sm:px-6 sm:py-12">
       <div className="mx-auto max-w-5xl">
         <Link
-          to="/"
+          to="/dashboard/admin"
           className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-[#174C3C] hover:underline"
         >
           <ArrowLeft size={18} />
-          Back to Home
+          Back to Dashboard
         </Link>
 
         <div className="mb-10">
@@ -81,8 +105,14 @@ function AdminProviderReviewsPage() {
         </div>
 
         {message && (
-          <div className="mb-6 rounded-xl bg-[#174C3C]/10 p-4 text-sm font-medium text-[#174C3C]">
+          <div className="mb-6 rounded-xl bg-green-50 p-4 text-sm font-medium text-green-800">
             {message}
+          </div>
+        )}
+
+        {error && (
+          <div className="mb-6 rounded-xl bg-red-50 p-4 text-sm font-medium text-red-800">
+            {error}
           </div>
         )}
 
@@ -109,7 +139,13 @@ function AdminProviderReviewsPage() {
             Pending Review
           </h2>
 
-          {pendingApplications.length === 0 ? (
+          {isLoading ? (
+            <div className="min-w-0 rounded-2xl bg-white p-6 text-center shadow-sm">
+              <p className="text-sm text-gray-500">
+                Loading provider applications...
+              </p>
+            </div>
+          ) : pendingApplications.length === 0 ? (
             <div className="min-w-0 rounded-2xl bg-white p-4 shadow-sm sm:p-6">
               <Clock size={32} className="mx-auto text-gray-400" />
 
@@ -237,18 +273,24 @@ function AdminProviderReviewsPage() {
                   <div className="mt-6 flex flex-col gap-3 border-t border-gray-100 pt-5 min-[420px]:flex-row min-[420px]:flex-wrap">
                     <button
                       onClick={() => handleReview(application.id, "Approved")}
-                      className="inline-flex items-center w-full justify-center min-[420px]:w-auto gap-2 rounded-xl bg-[#174C3C] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#10392D]"
+                      disabled={isReviewing === application.id}
+                      className="inline-flex items-center w-full justify-center min-[420px]:w-auto gap-2 rounded-xl bg-[#174C3C] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#10392D] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       <CheckCircle size={17} />
-                      Approve Application
+                      {isReviewing === application.id
+                        ? "Processing..."
+                        : "Approve Application"}
                     </button>
 
                     <button
                       onClick={() => handleReview(application.id, "Rejected")}
-                      className="inline-flex items-center w-full justify-center min-[420px]:w-auto gap-2 rounded-xl border border-red-200 px-5 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+                      disabled={isReviewing === application.id}
+                      className="inline-flex items-center w-full justify-center min-[420px]:w-auto gap-2 rounded-xl border border-red-200 px-5 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       <XCircle size={17} />
-                      Reject Application
+                      {isReviewing === application.id
+                        ? "Processing..."
+                        : "Reject Application"}
                     </button>
                   </div>
                 </div>

@@ -107,8 +107,6 @@ function AgentDashboard() {
           </p>
         </div>
 
-        {/* Verification Notice */}
-
         {/* Agent Verification */}
         <div className="mb-8">
           {applicationLoading ? (
