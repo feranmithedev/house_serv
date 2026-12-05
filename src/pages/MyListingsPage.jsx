@@ -91,13 +91,20 @@ function MyListingsPage() {
   }, [actionMessage, actionMessageType]);
 
   useEffect(() => {
-    if (location.state?.successMessage) {
-      navigate(location.pathname, {
-        replace: true,
-        state: updatedPropertyId ? { updatedPropertyId } : null,
-      });
-    }
-  }, []);
+  if (location.state?.successMessage) {
+    navigate(location.pathname, {
+      replace: true,
+      state: updatedPropertyId
+        ? { updatedPropertyId }
+        : null,
+    });
+  }
+}, [
+  location.pathname,
+  location.state?.successMessage,
+  navigate,
+  updatedPropertyId,
+]);
 
   async function handleDelete(propertyId, propertyName) {
     const confirmed = window.confirm(
