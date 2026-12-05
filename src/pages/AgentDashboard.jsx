@@ -12,10 +12,12 @@ import {
 } from "lucide-react";
 
 import { useInspections } from "../context/useInspections";
-import { useProperties } from "../context/useProperties";
 
 function AgentDashboard() {
   const { inspections } = useInspections();
+  const [myProperties, setMyProperties] = useState([]);
+  const [propertiesLoading, setPropertiesLoading] = useState(true);
+  const [propertiesError, setPropertiesError] = useState("");
   const [application, setApplication] = useState(null);
   const [applicationLoading, setApplicationLoading] = useState(true);
   const [applicationError, setApplicationError] = useState("");
@@ -35,14 +37,28 @@ function AgentDashboard() {
     fetchAgentApplication();
   }, []);
 
-  const { agentProperties } = useProperties();
+  useEffect(() => {
+    async function fetchAgentProperties() {
+      try {
+        const response = await apiRequest("/api/agent/properties");
+
+        setMyProperties(
+          response.data.properties.map((property) => ({
+            ...property,
+            listingStatus: property.listing_status,
+          })),
+        );
+      } catch (error) {
+        setPropertiesError(error.message);
+      } finally {
+        setPropertiesLoading(false);
+      }
+    }
+
+    fetchAgentProperties();
+  }, []);
 
   const currentUser = JSON.parse(localStorage.getItem("houseServUser") || "{}");
-
-  const myProperties = agentProperties.filter(
-    (property) =>
-      property.agentEmail?.toLowerCase() === currentUser.email?.toLowerCase(),
-  );
 
   const myPropertyIds = myProperties.map((property) => property.id);
 
@@ -349,27 +365,42 @@ function AgentDashboard() {
             </div>
           </div>
 
-          {myProperties.length === 0 && (
-            <div className="mt-6 rounded-xl border border-dashed border-gray-300 px-6 py-10 text-center">
-              <House size={36} className="mx-auto text-[#174C3C]/50" />
-
-              <h3 className="mt-4 text-lg font-bold text-[#252925]">
-                No property listings yet
-              </h3>
-
-              <p className="mt-2 text-sm text-gray-500">
-                Start by adding your first property. Your submitted listings
-                will appear here.
+          {propertiesLoading ? (
+            <div className="mt-6 rounded-xl bg-[#F7F3EA] px-6 py-10 text-center">
+              <p className="text-sm text-gray-600">
+                Loading your property listings...
               </p>
-
-              <Link
-                to="/dashboard/agent/properties/new"
-                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#174C3C] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#103A2D]"
-              >
-                <House size={17} />
-                Add your first property
-              </Link>
             </div>
+          ) : propertiesError ? (
+            <div className="mt-6 rounded-xl border border-red-200 bg-red-50 px-6 py-5">
+              <h3 className="font-semibold text-red-900">
+                Unable to load property listings
+              </h3>
+              <p className="mt-2 text-sm text-red-800">{propertiesError}</p>
+            </div>
+          ) : (
+            myProperties.length === 0 && (
+              <div className="mt-6 rounded-xl border border-dashed border-gray-300 px-6 py-10 text-center">
+                <House size={36} className="mx-auto text-[#174C3C]/50" />
+
+                <h3 className="mt-4 text-lg font-bold text-[#252925]">
+                  No property listings yet
+                </h3>
+
+                <p className="mt-2 text-sm text-gray-500">
+                  Start by adding your first property. Your submitted listings
+                  will appear here.
+                </p>
+
+                <Link
+                  to="/dashboard/agent/properties/new"
+                  className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#174C3C] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#103A2D]"
+                >
+                  <House size={17} />
+                  Add your first property
+                </Link>
+              </div>
+            )
           )}
         </section>
       </div>
