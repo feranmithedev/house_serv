@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { apiRequest } from "../services/api";
 import {
   House,
   CalendarDays,
@@ -14,6 +16,24 @@ import { useProperties } from "../context/useProperties";
 
 function AgentDashboard() {
   const { inspections } = useInspections();
+  const [application, setApplication] = useState(null);
+  const [applicationLoading, setApplicationLoading] = useState(true);
+  const [applicationError, setApplicationError] = useState("");
+
+  useEffect(() => {
+    async function fetchAgentApplication() {
+      try {
+        const response = await apiRequest("/api/agent/application");
+        setApplication(response.data.application);
+      } catch (error) {
+        setApplicationError(error.message);
+      } finally {
+        setApplicationLoading(false);
+      }
+    }
+
+    fetchAgentApplication();
+  }, []);
 
   const { agentProperties } = useProperties();
 
@@ -88,17 +108,109 @@ function AgentDashboard() {
         </div>
 
         {/* Verification Notice */}
-        <div className="mb-8 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:gap-4 sm:p-5">
-          <ShieldCheck className="mt-1 shrink-0 text-amber-600" size={25} />
 
-          <div className="min-w-0">
-            <h2 className="font-bold text-amber-900">Agent verification</h2>
+        {/* Agent Verification */}
+        <div className="mb-8">
+          {applicationLoading ? (
+            <div className="rounded-2xl border border-gray-200 bg-white p-5">
+              <p className="text-sm text-gray-600">
+                Checking your verification status...
+              </p>
+            </div>
+          ) : applicationError ? (
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-5">
+              <h2 className="font-bold text-red-900">
+                Unable to load verification status
+              </h2>
+              <p className="mt-1 text-sm text-red-800">{applicationError}</p>
+            </div>
+          ) : !application ? (
+            <div className="flex flex-col gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <ShieldCheck
+                  className="mt-1 shrink-0 text-amber-600"
+                  size={25}
+                />
+                <div>
+                  <h2 className="font-bold text-amber-900">
+                    Complete your agent verification
+                  </h2>
+                  <p className="mt-1 text-sm leading-6 text-amber-800">
+                    Submit your agency details to begin the verification
+                    process. Property publishing will be available after
+                    approval.
+                  </p>
+                </div>
+              </div>
 
-            <p className="mt-1 text-sm leading-6 text-amber-800">
-              Your agent verification status will appear here. Property
-              publishing will be available after approval.
-            </p>
-          </div>
+              <Link
+                to="/dashboard/agent/application"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#174C3C] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#103A2D]"
+              >
+                Apply now
+                <ArrowRight size={17} />
+              </Link>
+            </div>
+          ) : application.status === "Pending" ? (
+            <div className="flex flex-col gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <Clock className="mt-1 shrink-0 text-amber-600" size={25} />
+                <div>
+                  <h2 className="font-bold text-amber-900">
+                    Verification pending
+                  </h2>
+                  <p className="mt-1 text-sm leading-6 text-amber-800">
+                    Your agency application has been submitted and is awaiting
+                    review.
+                  </p>
+                </div>
+              </div>
+
+              <Link
+                to="/dashboard/agent/application"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-amber-700 px-5 py-3 text-sm font-semibold text-amber-900 transition hover:bg-amber-100"
+              >
+                View application
+                <ArrowRight size={17} />
+              </Link>
+            </div>
+          ) : application.status === "Approved" ? (
+            <div className="flex items-start gap-3 rounded-2xl border border-green-200 bg-green-50 p-5">
+              <CheckCircle className="mt-1 shrink-0 text-green-600" size={25} />
+              <div>
+                <h2 className="font-bold text-green-900">
+                  Agent verification approved!
+                </h2>
+                <p className="mt-1 text-sm leading-6 text-green-800">
+                  Your agency has been verified. You can now proceed with your
+                  approved agent activities.
+                </p>
+              </div>
+            </div>
+          ) : application.status === "Rejected" ? (
+            <div className="flex flex-col gap-4 rounded-2xl border border-red-200 bg-red-50 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <XCircle className="mt-1 shrink-0 text-red-600" size={25} />
+                <div>
+                  <h2 className="font-bold text-red-900">
+                    Application rejected
+                  </h2>
+                  <p className="mt-1 text-sm leading-6 text-red-800">
+                    Your application was not approved. You can review your
+                    details and submit another application.
+                  </p>
+                </div>
+              </div>
+
+              <Link
+                to="/dashboard/agent/application"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#174C3C] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#103A2D]"
+              >
+                Update application
+                <ArrowRight size={17} />
+              </Link>
+            </div>
+          ) : null}
         </div>
 
         {/* Statistics */}
