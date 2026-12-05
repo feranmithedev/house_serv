@@ -7,6 +7,7 @@ import {
   BedDouble,
   Bath,
   Ruler,
+  Trash2,
   Pencil,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -20,6 +21,9 @@ function MyListingsPage() {
   const [agentProperties, setAgentProperties] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [deletingPropertyId, setDeletingPropertyId] = useState(null);
+  const [actionMessage, setActionMessage] = useState("");
+  const [actionMessageType, setActionMessageType] = useState("");
 
   useEffect(() => {
     async function fetchAgentProperties() {
@@ -59,6 +63,35 @@ function MyListingsPage() {
       });
     }
   }, [isLoading, updatedPropertyId, agentProperties]);
+
+  async function handleDelete(propertyId, propertyName) {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${propertyName}"? This action cannot be undone.`,
+    );
+
+    if (!confirmed) return;
+
+    setDeletingPropertyId(propertyId);
+    setActionMessage("");
+
+    try {
+      const response = await apiRequest(`/api/properties/${propertyId}`, {
+        method: "DELETE",
+      });
+
+      setAgentProperties((currentProperties) =>
+        currentProperties.filter((property) => property.id !== propertyId),
+      );
+
+      setActionMessage(response.message);
+      setActionMessageType("success");
+    } catch (error) {
+      setActionMessage(error.message);
+      setActionMessageType("error");
+    } finally {
+      setDeletingPropertyId(null);
+    }
+  }
 
   function getStatusStyle(status) {
     switch (status) {
@@ -111,6 +144,18 @@ function MyListingsPage() {
         {successMessage && (
           <div className="mb-6 rounded-xl border border-green-200 bg-green-50 p-4 text-sm font-medium text-green-800">
             {successMessage}
+          </div>
+        )}
+
+        {actionMessage && (
+          <div
+            className={`mb-6 rounded-xl border p-4 text-sm font-medium ${
+              actionMessageType === "success"
+                ? "border-green-200 bg-green-50 text-green-800"
+                : "border-red-200 bg-red-50 text-red-800"
+            }`}
+          >
+            {actionMessage}
           </div>
         )}
 
@@ -275,6 +320,18 @@ function MyListingsPage() {
                       <Pencil size={16} />
                       Edit Listing
                     </Link>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(property.id, property.name)}
+                      disabled={deletingPropertyId === property.id}
+                      className="inline-flex items-center gap-2 rounded-xl border border-red-200 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <Trash2 size={16} />
+                      {deletingPropertyId === property.id
+                        ? "Deleting..."
+                        : "Delete"}
+                    </button>
                   </div>
                 </div>
               </article>
