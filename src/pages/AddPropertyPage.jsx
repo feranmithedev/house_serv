@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, House, MapPin, ImagePlus, X } from "lucide-react";
 
 import { apiRequest } from "../services/api";
@@ -16,6 +16,7 @@ function readImageAsDataURL(file) {
 }
 
 function AddPropertyPage() {
+  const navigate = useNavigate();
   const [images, setImages] = useState([]);
   const [customFeatures, setCustomFeatures] = useState([]);
   const [editingFeatureIndex, setEditingFeatureIndex] = useState(null);
@@ -213,7 +214,45 @@ function AddPropertyPage() {
           "",
       };
 
-      if (!isEditing) {
+      if (isEditing) {
+        await apiRequest(`/api/properties/${editingProperty.id}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            name: propertyData.name,
+            type: propertyData.type,
+            description: propertyData.description,
+            listingType: propertyData.status,
+            price: propertyData.price,
+            location: propertyData.location,
+            size: propertyData.size,
+            bedrooms: propertyData.bedrooms,
+            bathrooms: propertyData.bathrooms,
+            listingStatus,
+          }),
+        });
+
+        // Upload any newly selected images
+        if (images.length > 0) {
+          const imageFormData = new FormData();
+
+          images.forEach((image) => {
+            imageFormData.append("images[]", image);
+          });
+
+          await apiRequest(`/api/properties/${editingProperty.id}/images`, {
+            method: "POST",
+            body: imageFormData,
+          });
+        }
+
+        navigate("/dashboard/agent/properties", {
+          state: {
+            successMessage:
+              "Your property has been updated successfully and submitted for review.",
+            updatedPropertyId: editingProperty.id,
+          },
+        });
+      } else {
         const result = await apiRequest("/api/properties", {
           method: "POST",
           body: JSON.stringify({
@@ -233,8 +272,6 @@ function AddPropertyPage() {
         const propertyId = result.data.propertyId;
 
         if (images.length > 0) {
-          console.log("Selected images:", images);
-          console.log("Image count:", images.length);
           const imageFormData = new FormData();
 
           images.forEach((image) => {
