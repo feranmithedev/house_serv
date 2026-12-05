@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   ArrowLeft,
   Plus,
@@ -13,6 +13,10 @@ import { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
 
 function MyListingsPage() {
+  const location = useLocation();
+
+  const successMessage = location.state?.successMessage;
+  const updatedPropertyId = location.state?.updatedPropertyId;
   const [agentProperties, setAgentProperties] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -42,6 +46,19 @@ function MyListingsPage() {
 
     fetchAgentProperties();
   }, []);
+
+  useEffect(() => {
+    if (!isLoading && updatedPropertyId) {
+      const updatedProperty = document.getElementById(
+        `property-${updatedPropertyId}`,
+      );
+
+      updatedProperty?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    }
+  }, [isLoading, updatedPropertyId, agentProperties]);
 
   function getStatusStyle(status) {
     switch (status) {
@@ -90,6 +107,12 @@ function MyListingsPage() {
             Add New Property
           </Link>
         </div>
+
+        {successMessage && (
+          <div className="mb-6 rounded-xl border border-green-200 bg-green-50 p-4 text-sm font-medium text-green-800">
+            {successMessage}
+          </div>
+        )}
 
         <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
           {[
@@ -160,15 +183,20 @@ function MyListingsPage() {
               className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#174C3C] px-6 py-3 font-semibold text-white hover:bg-[#103A2D]"
             >
               <Plus size={18} />
-              Add Your First Property
+              Add A Property
             </Link>
           </div>
         ) : (
           <div className="space-y-5">
             {agentProperties.map((property) => (
               <article
+                id={`property-${property.id}`}
                 key={property.id}
-                className="overflow-hidden rounded-2xl bg-white shadow-sm sm:flex"
+                className={`overflow-hidden rounded-2xl bg-white shadow-sm transition ${
+                  Number(updatedPropertyId) === Number(property.id)
+                    ? "ring-2 ring-[#174C3C]"
+                    : ""
+                } sm:flex`}
               >
                 <div className="h-56 bg-gray-100 sm:h-auto sm:w-64 sm:shrink-0">
                   {property.image ? (
