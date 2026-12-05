@@ -2,7 +2,6 @@ import { useRef, useState, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, House, MapPin, ImagePlus, X } from "lucide-react";
 
-import { useProperties } from "../context/useProperties";
 import { apiRequest } from "../services/api";
 
 function readImageAsDataURL(file) {
@@ -22,14 +21,11 @@ function AddPropertyPage() {
   const [editingFeatureIndex, setEditingFeatureIndex] = useState(null);
   const [propertyType, setPropertyType] = useState("Apartment");
   const [listingType, setListingType] = useState("For Rent");
-  const { agentProperties, updateProperty } = useProperties();
   const [existingImages, setExistingImages] = useState([]);
 
   const { id } = useParams();
 
-  const editingProperty = id
-    ? agentProperties.find((property) => property.id === Number(id))
-    : null;
+  const [editingProperty, setEditingProperty] = useState(null);
 
   const isEditing = Boolean(editingProperty);
 
@@ -55,7 +51,7 @@ function AddPropertyPage() {
     form.elements.namedItem("location").value = editingProperty.location || "";
 
     setPropertyType(editingProperty.type || "Apartment");
-    setListingType(editingProperty.status || "For Rent");
+    setListingType(editingProperty.listingType || "For Rent");
     setCustomFeatures(editingProperty.customFeatures || []);
 
     setExistingImages(
@@ -68,6 +64,41 @@ function AddPropertyPage() {
 
   const formRef = useRef(null);
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    if (!id) return;
+
+    async function fetchProperty() {
+      try {
+        const response = await apiRequest("/api/agent/properties");
+
+        const property = response.data.properties.find(
+          (item) => item.id === Number(id),
+        );
+
+        if (!property) {
+          setMessage(
+            "Property not found or you don't have permission to edit it.",
+          );
+          return;
+        }
+
+        setEditingProperty({
+          ...property,
+          listingStatus: property.listing_status,
+          listingType: property.listing_type,
+          priceSuffix: property.price_suffix,
+          image: property.image_id
+            ? `http://localhost/house_serv_api/public/api/property-images/${property.image_id}`
+            : null,
+        });
+      } catch (error) {
+        setMessage(error.message);
+      }
+    }
+
+    fetchProperty();
+  }, [id]);
 
   function validateProperty(formData) {
     const name = formData.get("name")?.trim();
@@ -182,14 +213,7 @@ function AddPropertyPage() {
           "",
       };
 
-      if (isEditing) {
-        updateProperty(editingProperty.id, {
-          ...propertyData,
-          listingStatus,
-        });
-
-        setMessage("Your property has been updated successfully!");
-      } else {
+      if (!isEditing) {
         const result = await apiRequest("/api/properties", {
           method: "POST",
           body: JSON.stringify({
