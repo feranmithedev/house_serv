@@ -39,6 +39,7 @@ const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 const HouseFinderDashboard = lazy(() => import("./pages/HouseFinderDashboard"));
 const AgentDashboard = lazy(() => import("./pages/AgentDashboard"));
 const AgentInspectionsPage = lazy(() => import("./pages/AgentInspectionsPage"));
+const AgentApplicationPage = lazy(() => import("./pages/AgentApplicationPage"));
 
 const AdminPropertyReviewsPage = lazy(
   () => import("./pages/AdminPropertyReviewsPage"),
@@ -212,6 +213,14 @@ function App() {
                               element={
                                 <ProtectedRoute allowedRoles={["agent"]}>
                                   <MyListingsPage />
+                                </ProtectedRoute>
+                              }
+                            />
+                            <Route
+                              path="/dashboard/agent/application"
+                              element={
+                                <ProtectedRoute allowedRoles={["agent"]}>
+                                  <AgentApplicationPage />
                                 </ProtectedRoute>
                               }
                             />

@@ -1,35 +1,76 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, CheckCircle, XCircle, Clock } from "lucide-react";
-import { useAgentApplications } from "../context/useAgentApplications";
+
+import { apiRequest } from "../services/api";
 
 function AdminAgentReviewsPage() {
-  const { applications, updateApplication } = useAgentApplications();
+  const [applications, setApplications] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isReviewing, setIsReviewing] = useState(null);
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function fetchApplications() {
+      try {
+        const response = await apiRequest("/api/admin/agent-applications");
+
+        setApplications(response.data.applications);
+      } catch (error) {
+        setError(error.message);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    fetchApplications();
+  }, []);
 
   const pendingApplications = applications.filter(
-    (application) => application.status === "Pending"
+    (application) => application.status === "Pending",
   );
 
   const reviewedApplications = applications.filter(
-    (application) => application.status !== "Pending"
+    (application) => application.status !== "Pending",
   );
 
-  function handleReview(applicationId, status) {
+  async function handleReview(applicationId, status) {
     const action = status === "Approved" ? "approve" : "reject";
 
     const confirmed = window.confirm(
-      `Are you sure you want to ${action} this agent application?`
+      `Are you sure you want to ${action} this agent application?`,
     );
 
     if (!confirmed) return;
 
-    updateApplication(applicationId, {
-      status,
-      reviewedAt: new Date().toISOString(),
-    });
+    setIsReviewing(applicationId);
+    setMessage("");
+    setError("");
 
-    setMessage(`Agent application ${status.toLowerCase()} successfully.`);
+    try {
+      const response = await apiRequest(
+        `/api/admin/agent-applications/${applicationId}/review`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ status }),
+        },
+      );
+
+      setApplications((previousApplications) =>
+        previousApplications.map((application) =>
+          application.id === applicationId
+            ? { ...application, status }
+            : application,
+        ),
+      );
+
+      setMessage(response.message);
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setIsReviewing(null);
+    }
   }
 
   return (
@@ -58,8 +99,14 @@ function AdminAgentReviewsPage() {
         </div>
 
         {message && (
-          <div className="mb-6 rounded-xl bg-[#174C3C]/10 p-4 text-sm font-medium text-[#174C3C]">
+          <div className="mb-6 rounded-xl bg-green-50 p-4 text-sm font-medium text-green-800">
             {message}
+          </div>
+        )}
+
+        {error && (
+          <div className="mb-6 rounded-xl bg-red-50 p-4 text-sm font-medium text-red-800">
+            {error}
           </div>
         )}
 
@@ -84,7 +131,13 @@ function AdminAgentReviewsPage() {
             Pending Review
           </h2>
 
-          {pendingApplications.length === 0 ? (
+          {isLoading ? (
+            <div className="rounded-2xl bg-white p-10 text-center shadow-sm">
+              <p className="text-sm text-gray-500">
+                Loading agent applications...
+              </p>
+            </div>
+          ) : pendingApplications.length === 0 ? (
             <div className="rounded-2xl bg-white p-10 text-center shadow-sm">
               <Clock size={32} className="mx-auto text-gray-400" />
 
@@ -126,21 +179,27 @@ function AdminAgentReviewsPage() {
 
                   <div className="mt-6 grid gap-4 border-t border-gray-100 pt-5 sm:grid-cols-2">
                     <div>
-                      <p className="text-xs wrap-break-word text-gray-400">Email address</p>
+                      <p className="text-xs wrap-break-word text-gray-400">
+                        Email address
+                      </p>
                       <p className="mt-1 text-sm text-[#252925]">
                         {application.email}
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-xs wrap-break-word text-gray-400">Phone number</p>
+                      <p className="text-xs wrap-break-word text-gray-400">
+                        Phone number
+                      </p>
                       <p className="mt-1 text-sm text-[#252925]">
                         {application.phone}
                       </p>
                     </div>
 
                     <div className="sm:col-span-2">
-                      <p className="text-xs wrap-break-word text-gray-400">Business address</p>
+                      <p className="text-xs wrap-break-word text-gray-400">
+                        Business address
+                      </p>
                       <p className="mt-1 text-sm text-[#252925]">
                         {application.businessAddress}
                       </p>
@@ -149,19 +208,25 @@ function AdminAgentReviewsPage() {
 
                   <div className="mt-6 flex flex-col gap-3 border-t border-gray-100 pt-5 sm:flex-row">
                     <button
+                      disabled={isReviewing === application.id}
                       onClick={() => handleReview(application.id, "Approved")}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#174C3C] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#10392D]"
+                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#174C3C] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#10392D] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       <CheckCircle size={17} />
-                      Approve Application
+                      {isReviewing === application.id
+                        ? "Processing..."
+                        : "Approve Application"}
                     </button>
 
                     <button
+                      disabled={isReviewing === application.id}
                       onClick={() => handleReview(application.id, "Rejected")}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-5 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-5 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       <XCircle size={17} />
-                      Reject Application
+                      {isReviewing === application.id
+                        ? "Processing..."
+                        : "Reject Application"}
                     </button>
                   </div>
                 </div>
